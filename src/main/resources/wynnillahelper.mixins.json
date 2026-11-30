@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"package": "com.wynnillahelper.mixin",
+	"compatibilityLevel": "JAVA_${java_version}",
+	"client": [],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
