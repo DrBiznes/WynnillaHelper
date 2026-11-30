@@ -16,7 +16,16 @@ public final class HelperController {
     private final HelperConfig config;
     private final ContentStore content;
 
+    /**
+     * How long the box must stay unchanged before the Wynntils config is written to disk. Dragging
+     * the window edge changes the size many times a second, and each save rewrites the whole
+     * Wynntils config on the game thread.
+     */
+    private static final int SAVE_DELAY_TICKS = 20;
+
     private String appliedKey = "";
+    /** Ticks left until the pending save, or 0 when nothing is waiting to be saved. */
+    private int saveCountdown = 0;
     private boolean warnedPack = false;
     private boolean warnedContent = false;
     private boolean failed = false;
@@ -27,10 +36,17 @@ public final class HelperController {
     }
 
     public void tick() {
-        if (failed || !McBridge.inGame()) return;
+        if (failed) return;
 
         try {
-            update();
+            // Runs outside the game too, so a change made just before leaving still gets saved
+            if (saveCountdown > 0 && --saveCountdown == 0) {
+                InfoBoxController.save();
+            }
+
+            if (McBridge.inGame()) {
+                update();
+            }
         } catch (Throwable t) {
             // Most likely a Wynntils update changed something this mod relies on.
             // Stop for this session instead of spamming or breaking the game.
@@ -72,11 +88,15 @@ public final class HelperController {
         if (key.equals(appliedKey)) return;
 
         boolean firstSetup = !config.setupDone;
-        if (!InfoBoxController.apply(className, text, config, hidden, width, height)) {
-            return; // Wynntils not ready yet, try again next tick
+        InfoBoxController.Result result = InfoBoxController.apply(className, text, config, hidden, width, height);
+        if (result == InfoBoxController.Result.NOT_READY) {
+            return; // try again next tick
         }
 
         appliedKey = key;
+        if (result == InfoBoxController.Result.NEEDS_SAVE) {
+            saveCountdown = SAVE_DELAY_TICKS; // restarts on every change, so a resize saves once
+        }
 
         if (firstSetup) {
             config.setupDone = true;

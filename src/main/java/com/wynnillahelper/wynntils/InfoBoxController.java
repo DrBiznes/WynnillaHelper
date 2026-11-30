@@ -33,7 +33,22 @@ public final class InfoBoxController {
 
     private static final float EPSILON = 0.001f;
 
+    /** Outcome of {@link #apply}. */
+    public enum Result {
+        /** Wynntils is not ready yet, try again later. */
+        NOT_READY,
+        /** The box is up to date and nothing is waiting to be written to disk. */
+        UP_TO_DATE,
+        /** The box was changed in memory; call {@link #save} once things have settled. */
+        NEEDS_SAVE
+    }
+
     private InfoBoxController() {}
+
+    /** Writes the Wynntils config to disk. */
+    public static void save() {
+        Managers.Config.saveConfig();
+    }
 
     /** The current class as Wynntils names it ("Warrior"), or null when no character is active. */
     public static String currentClassName() {
@@ -47,46 +62,55 @@ public final class InfoBoxController {
 
     /**
      * Creates the managed info box if needed and brings its content, style, layer and position up
-     * to date. Returns false if Wynntils is not ready yet.
+     * to date. Changes to an existing box are only made in memory, the caller decides when to
+     * {@link #save}. A newly created box is saved straight away so it is never left unnamed on disk.
      */
-    public static boolean apply(
+    public static Result apply(
             String className, String content, HelperConfig config, boolean hidden, int scaledWidth, int scaledHeight) {
         InfoBoxFeature feature = Managers.Feature.getFeatureInstance(InfoBoxFeature.class);
-        if (feature == null || Managers.Overlay.getSections().size() < 9) return false;
+        if (feature == null || Managers.Overlay.getSections().size() < 9) return Result.NOT_READY;
 
         OverlayGroupHolder group = Managers.Overlay.getFeatureOverlayGroups(feature).stream()
                 .filter(holder -> holder.getOverlayClass() == InfoBoxOverlay.class)
                 .findFirst()
                 .orElse(null);
-        if (group == null) return false;
+        if (group == null) return Result.NOT_READY;
 
         InfoBoxOverlay box = findManaged(group);
-        if (box == null) {
+        boolean created = box == null;
+        if (created) {
             box = createBox(group);
         }
 
-        set(box, "content", content);
+        boolean changed = false;
+
+        changed |= set(box, "content", content);
         // While hidden, compare against a class name that never matches so the template is false
         String shownFor = hidden ? HIDDEN_CLASS : className;
-        set(box, "enabledTemplate", "and(eq_str(class(false;false);\"" + shownFor + "\"); not(has_no_gui))");
-        set(box, "textShadow", TextShadow.NONE);
+        changed |= set(
+                box, "enabledTemplate", "and(eq_str(class(false;false);\"" + shownFor + "\"); not(has_no_gui))");
+        changed |= set(box, "textShadow", TextShadow.NONE);
 
         if (Math.abs(box.getWidth() - config.boxWidth) > EPSILON
                 || Math.abs(box.getHeight() - config.boxHeight) > EPSILON) {
-            set(box, "size", new OverlaySize(config.boxWidth, config.boxHeight));
+            changed |= set(box, "size", new OverlaySize(config.boxWidth, config.boxHeight));
         }
 
         // Wynnilla must draw on the action bar layer so it sits under Wynncraft's own HUD text
         if (box.getRenderElementType() != RenderElementType.ACTION_BAR) {
             box.setRenderOrder(-1);
             set(box, "renderElement", RenderElementType.ACTION_BAR);
+            changed = true;
         }
 
-        updatePosition(box, config, scaledWidth, scaledHeight);
+        changed |= updatePosition(box, config, scaledWidth, scaledHeight);
 
-        Managers.Config.saveConfig();
+        if (created) {
+            save();
+            return Result.UP_TO_DATE;
+        }
 
-        return true;
+        return changed ? Result.NEEDS_SAVE : Result.UP_TO_DATE;
     }
 
     private static InfoBoxOverlay findManaged(OverlayGroupHolder group) {
@@ -112,7 +136,9 @@ public final class InfoBoxController {
         return box;
     }
 
-    private static void updatePosition(InfoBoxOverlay box, HelperConfig config, int scaledWidth, int scaledHeight) {
+    /** Returns true if the position had to be changed. */
+    private static boolean updatePosition(
+            InfoBoxOverlay box, HelperConfig config, int scaledWidth, int scaledHeight) {
         Layout.Target target =
                 Layout.target(scaledWidth, scaledHeight, config.offsetFromCenterX, config.offsetFromBottomY);
 
@@ -127,7 +153,7 @@ public final class InfoBoxController {
                 && current.getVerticalAlignment() == VerticalAlignment.MIDDLE
                 && Math.abs(current.getHorizontalOffset() - horizontalOffset) < EPSILON
                 && Math.abs(current.getVerticalOffset() - verticalOffset) < EPSILON;
-        if (same) return;
+        if (same) return false;
 
         set(
                 box,
@@ -138,16 +164,18 @@ public final class InfoBoxController {
                         VerticalAlignment.MIDDLE,
                         HorizontalAlignment.LEFT,
                         OverlayPosition.AnchorSection.BOTTOM_MIDDLE));
+        return true;
     }
 
-    /** Sets a Wynntils config option by field name, if the value differs. */
+    /** Sets a Wynntils config option by field name, if the value differs. Returns true if it did. */
     @SuppressWarnings("unchecked")
-    private static <T> void set(Overlay overlay, String fieldName, T value) {
+    private static <T> boolean set(Overlay overlay, String fieldName, T value) {
         Config<T> option = (Config<T>) overlay.getConfigOptionFromString(fieldName)
                 .orElseThrow(() -> new IllegalStateException("Wynntils overlay has no config option " + fieldName));
 
-        if (Objects.equals(option.get(), value)) return;
+        if (Objects.equals(option.get(), value)) return false;
 
         option.setValue(value);
+        return true;
     }
 }
