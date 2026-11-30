@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Every Wynntils call in the mod lives here (plus the mixin). It only uses Wynntils' public
+ * Every Wynntils call in the mod lives here. It only uses Wynntils' public
  * config and overlay API, the same calls its own "Add Info Box" button makes.
  */
 public final class InfoBoxController {
@@ -35,8 +35,6 @@ public final class InfoBoxController {
 
     private InfoBoxController() {}
 
-    public record Result(boolean created) {}
-
     /** The current class as Wynntils names it ("Warrior"), or null when no character is active. */
     public static String currentClassName() {
         if (!Models.WorldState.onWorld() || !Models.Character.hasCharacter()) return null;
@@ -49,30 +47,22 @@ public final class InfoBoxController {
 
     /**
      * Creates the managed info box if needed and brings its content, style, layer and position up
-     * to date. Returns null if Wynntils is not ready yet.
+     * to date. Returns false if Wynntils is not ready yet.
      */
-    public static Result apply(
-            String className,
-            String content,
-            HelperConfig config,
-            boolean hidden,
-            int scaledWidth,
-            int scaledHeight,
-            double guiScale) {
+    public static boolean apply(
+            String className, String content, HelperConfig config, boolean hidden, int scaledWidth, int scaledHeight) {
         InfoBoxFeature feature = Managers.Feature.getFeatureInstance(InfoBoxFeature.class);
-        if (feature == null || Managers.Overlay.getSections().size() < 9) return null;
+        if (feature == null || Managers.Overlay.getSections().size() < 9) return false;
 
         OverlayGroupHolder group = Managers.Overlay.getFeatureOverlayGroups(feature).stream()
                 .filter(holder -> holder.getOverlayClass() == InfoBoxOverlay.class)
                 .findFirst()
                 .orElse(null);
-        if (group == null) return null;
+        if (group == null) return false;
 
-        boolean created = false;
         InfoBoxOverlay box = findManaged(group);
         if (box == null) {
             box = createBox(group);
-            created = true;
         }
 
         set(box, "content", content);
@@ -92,11 +82,11 @@ public final class InfoBoxController {
             set(box, "renderElement", RenderElementType.ACTION_BAR);
         }
 
-        updatePosition(box, config, scaledWidth, scaledHeight, guiScale);
+        updatePosition(box, config, scaledWidth, scaledHeight);
 
         Managers.Config.saveConfig();
 
-        return new Result(created);
+        return true;
     }
 
     private static InfoBoxOverlay findManaged(OverlayGroupHolder group) {
@@ -122,15 +112,9 @@ public final class InfoBoxController {
         return box;
     }
 
-    private static void updatePosition(
-            InfoBoxOverlay box, HelperConfig config, int scaledWidth, int scaledHeight, double guiScale) {
-        Layout.Target target = Layout.target(
-                scaledWidth,
-                scaledHeight,
-                guiScale,
-                config.offsetFromCenterX,
-                config.offsetFromBottomY,
-                config.snapToPixelGrid);
+    private static void updatePosition(InfoBoxOverlay box, HelperConfig config, int scaledWidth, int scaledHeight) {
+        Layout.Target target =
+                Layout.target(scaledWidth, scaledHeight, config.offsetFromCenterX, config.offsetFromBottomY);
 
         SectionCoordinates section = Managers.Overlay.getSection(OverlayPosition.AnchorSection.BOTTOM_MIDDLE);
         float horizontalOffset = Layout.horizontalOffset(target.x(), section.x1());
@@ -156,15 +140,14 @@ public final class InfoBoxController {
                         OverlayPosition.AnchorSection.BOTTOM_MIDDLE));
     }
 
-    /** Sets a Wynntils config option by field name. Returns true if the value changed. */
+    /** Sets a Wynntils config option by field name, if the value differs. */
     @SuppressWarnings("unchecked")
-    private static <T> boolean set(Overlay overlay, String fieldName, T value) {
+    private static <T> void set(Overlay overlay, String fieldName, T value) {
         Config<T> option = (Config<T>) overlay.getConfigOptionFromString(fieldName)
                 .orElseThrow(() -> new IllegalStateException("Wynntils overlay has no config option " + fieldName));
 
-        if (Objects.equals(option.get(), value)) return false;
+        if (Objects.equals(option.get(), value)) return;
 
         option.setValue(value);
-        return true;
     }
 }

@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Every direct Minecraft call in the mod lives here, so a Minecraft update only needs this file
- * (and the mixin) checked.
+ * checked.
  */
 public final class McBridge {
     private McBridge() {}
@@ -33,10 +33,6 @@ public final class McBridge {
 
     public static int scaledHeight() {
         return Minecraft.getInstance().getWindow().getGuiScaledHeight();
-    }
-
-    public static double guiScale() {
-        return Minecraft.getInstance().getWindow().getGuiScale();
     }
 
     /** True when some enabled resource pack provides the given namespace. */

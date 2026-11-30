@@ -62,7 +62,7 @@ processResources {
 	]
 	inputs.properties props
 
-	filesMatching(["fabric.mod.json", "*.mixins.json"]) {
+	filesMatching("fabric.mod.json") {
 		expand props
 	}
 }

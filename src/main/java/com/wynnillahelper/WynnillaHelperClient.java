@@ -12,13 +12,6 @@ public final class WynnillaHelperClient implements ClientModInitializer {
     public static final String MOD_ID = "wynnillahelper";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    private static HelperController controller;
-
-    /** Null until the mod has initialised. */
-    public static HelperController controller() {
-        return controller;
-    }
-
     @Override
     public void onInitializeClient() {
         Path dir = FabricLoader.getInstance().getConfigDir().resolve(MOD_ID);
@@ -30,7 +23,6 @@ public final class WynnillaHelperClient implements ClientModInitializer {
         content.refreshAsync();
 
         HelperController helper = new HelperController(config, content);
-        controller = helper;
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> helper.tick());
     }

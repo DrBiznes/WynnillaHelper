@@ -6,7 +6,8 @@ import com.wynnillahelper.wynntils.InfoBoxController;
 
 /**
  * Decides when the managed info box needs (re)applying: on first join, when the class changes,
- * when new content has been downloaded, and when the window size or GUI scale changes.
+ * when new content has been downloaded, and when the window size or GUI scale changes (both show
+ * up as a change in the scaled window size).
  */
 public final class HelperController {
     private static final String PACK_NAMESPACE = "wynnilla";
@@ -16,24 +17,13 @@ public final class HelperController {
     private final ContentStore content;
 
     private String appliedKey = "";
-    private boolean relayoutRequested = false;
     private boolean warnedPack = false;
     private boolean warnedContent = false;
     private boolean failed = false;
-    private boolean hookSeen = false;
 
     public HelperController(HelperConfig config, ContentStore content) {
         this.config = config;
         this.content = content;
-    }
-
-    /** Called by the mixin when Wynntils has recalculated its screen sections. */
-    public void requestRelayout() {
-        if (!hookSeen) {
-            hookSeen = true;
-            WynnillaHelperClient.LOGGER.info("Hooked into the Wynntils overlay system");
-        }
-        relayoutRequested = true;
     }
 
     public void tick() {
@@ -73,22 +63,20 @@ public final class HelperController {
 
         int width = McBridge.scaledWidth();
         int height = McBridge.scaledHeight();
-        double scale = McBridge.guiScale();
 
         // Wynntils hides the box itself in newer cutscenes (has_no_gui). Older ones only move the
         // camera or put the player in spectator mode, so those are handled here.
         boolean hidden = McBridge.cameraDetached();
 
-        String key = className + "|" + text.hashCode() + "|" + width + "x" + height + "@" + scale + "|" + hidden;
-        if (!relayoutRequested && key.equals(appliedKey)) return;
+        String key = className + "|" + text.hashCode() + "|" + width + "x" + height + "|" + hidden;
+        if (key.equals(appliedKey)) return;
 
         boolean firstSetup = !config.setupDone;
-        InfoBoxController.Result result =
-                InfoBoxController.apply(className, text, config, hidden, width, height, scale);
-        if (result == null) return; // Wynntils not ready yet, try again next tick
+        if (!InfoBoxController.apply(className, text, config, hidden, width, height)) {
+            return; // Wynntils not ready yet, try again next tick
+        }
 
         appliedKey = key;
-        relayoutRequested = false;
 
         if (firstSetup) {
             config.setupDone = true;

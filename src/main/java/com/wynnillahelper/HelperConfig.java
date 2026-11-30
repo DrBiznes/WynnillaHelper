@@ -21,13 +21,10 @@ public final class HelperConfig {
     public float offsetFromCenterX = -116f;
 
     /** Top edge of the info box, in GUI pixels relative to the bottom of the screen. */
-    public float offsetFromBottomY = -113.5f;
+    public float offsetFromBottomY = -113f;
 
     public float boxWidth = 12f;
     public float boxHeight = 15f;
-
-    /** Round the position to whole physical pixels at the current GUI scale. */
-    public boolean snapToPixelGrid = true;
 
     /** Set once the first automatic setup has succeeded. */
     public boolean setupDone = false;

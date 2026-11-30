@@ -17,21 +17,15 @@ public final class Layout {
     /** Top-left corner of the info box in GUI pixels. */
     public record Target(float x, float y) {}
 
+    /**
+     * The target is always a whole GUI pixel, which is a whole physical pixel at every GUI scale.
+     * Wynntils draws text at whatever fractional position it is given, so this keeps it sharp.
+     */
     public static Target target(
-            int scaledWidth,
-            int scaledHeight,
-            double guiScale,
-            float offsetFromCenterX,
-            float offsetFromBottomY,
-            boolean snapToPixelGrid) {
+            int scaledWidth, int scaledHeight, float offsetFromCenterX, float offsetFromBottomY) {
         // Vanilla centres HUD elements on width / 2 using integer division.
-        float x = (scaledWidth / 2) + offsetFromCenterX;
-        float y = scaledHeight + offsetFromBottomY;
-
-        if (snapToPixelGrid && guiScale >= 1) {
-            x = (float) (Math.round(x * guiScale) / guiScale);
-            y = (float) (Math.round(y * guiScale) / guiScale);
-        }
+        float x = Math.round((scaledWidth / 2) + offsetFromCenterX);
+        float y = Math.round(scaledHeight + offsetFromBottomY);
 
         return new Target(x, y);
     }

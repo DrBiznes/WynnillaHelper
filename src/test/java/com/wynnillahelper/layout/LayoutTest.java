@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 class LayoutTest {
     private static final float DX = -116f;
-    private static final float DY = -113.5f;
+    private static final float DY = -113f;
     private static final float BOX_HEIGHT = 15f;
 
     /** Wynntils' bottom-middle section, computed the way OverlayManager.calculateSections does. */
@@ -25,15 +25,15 @@ class LayoutTest {
     @Test
     void matchesTheReferencePlacementAt1440pGuiScale2() {
         // 2560x1440 at GUI scale 2. The hand-placed boxes were stored as horizontal 98.5, vertical 14.0;
-        // the default is half a GUI pixel further left so the horizontal offset is a whole number.
+        // the default is half a GUI pixel further left and down so the box sits on a whole GUI pixel.
         int width = 1280;
         int height = 720;
         int[] s = bottomMiddle(width, height);
 
-        Layout.Target target = Layout.target(width, height, 2, DX, DY, true);
+        Layout.Target target = Layout.target(width, height, DX, DY);
 
         assertEquals(98.0f, Layout.horizontalOffset(target.x(), s[0]), 0.0001f);
-        assertEquals(14.0f, Layout.verticalOffset(target.y(), s[1], s[3], BOX_HEIGHT), 0.0001f);
+        assertEquals(14.5f, Layout.verticalOffset(target.y(), s[1], s[3], BOX_HEIGHT), 0.0001f);
     }
 
     @Test
@@ -47,7 +47,7 @@ class LayoutTest {
             int height = size[1];
             int[] s = bottomMiddle(width, height);
 
-            Layout.Target target = Layout.target(width, height, 2, DX, DY, true);
+            Layout.Target target = Layout.target(width, height, DX, DY);
             float[] drawn = renderPosition(
                     width,
                     height,
@@ -60,20 +60,11 @@ class LayoutTest {
     }
 
     @Test
-    void snapsToWholePhysicalPixels() {
-        for (int scale = 1; scale <= 4; scale++) {
-            Layout.Target target = Layout.target(853, 480, scale, DX, DY, true);
+    void roundsFractionalOffsetsToWholeGuiPixels() {
+        // -113.5 was the default up to 0.1.1 and is still in older config files
+        Layout.Target target = Layout.target(853, 480, -116.5f, -113.5f);
 
-            assertEquals(Math.round(target.x() * scale), target.x() * scale, 0.0001f, "scale " + scale + " x");
-            assertEquals(Math.round(target.y() * scale), target.y() * scale, 0.0001f, "scale " + scale + " y");
-        }
-    }
-
-    @Test
-    void doesNotSnapWhenDisabled() {
-        Layout.Target target = Layout.target(853, 480, 3, DX, DY, false);
-
-        assertEquals(426 + DX, target.x(), 0.0001f);
-        assertEquals(480 + DY, target.y(), 0.0001f);
+        assertEquals(426 - 116, target.x(), 0.0001f);
+        assertEquals(480 - 113, target.y(), 0.0001f);
     }
 }

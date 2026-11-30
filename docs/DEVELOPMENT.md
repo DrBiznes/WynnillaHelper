@@ -27,14 +27,14 @@ you played if the helper is removed.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `offsetFromCenterX` | `-116` | Left edge of the box, GUI pixels from the screen centre |
-| `offsetFromBottomY` | `-113.5` | Top edge of the box, GUI pixels from the screen bottom |
+| `offsetFromBottomY` | `-113` | Top edge of the box, GUI pixels from the screen bottom |
 | `boxWidth` / `boxHeight` | `12` / `15` | Info box size |
-| `snapToPixelGrid` | `true` | Round the position to whole physical pixels |
 | `contentBaseUrl` | Wynnilla site | Where the `.infobox` files are downloaded from |
 | `setupDone` | `false` | Set after the first setup; set back to `false` to see the toast again |
 
 The default offsets are based on a hand-placed setup at 2560x1440, GUI scale 2, moved half a GUI
-pixel left so the horizontal offset is a whole number.
+pixel left and down. The position is always rounded to a whole GUI pixel, so the box lands on
+whole physical pixels at every GUI scale; fractional offsets in the file are rounded.
 
 The file is read once at launch. Restart the game after editing it.
 
@@ -62,9 +62,9 @@ toolchain support.
 Wynntils' bottom-middle screen section the same way `OverlayManager.calculateSections` does
 (integer division by three) and checks that:
 
-- the reference 1280x720 / GUI scale 2 screen gives horizontal offset `98.0`, vertical `14.0`;
+- the reference 1280x720 screen gives horizontal offset `98.0`, vertical `14.5`;
 - the box lands at the same distance from the centre and bottom at a range of window sizes;
-- positions snap to whole physical pixels at GUI scales 1 to 4, and do not when snapping is off.
+- fractional offsets are rounded to whole GUI pixels.
 
 If you change the default offsets in `HelperConfig`, update `DX` / `DY` and the expected offsets
 in this test.
@@ -81,8 +81,7 @@ This starts Minecraft with the mod and the Wynntils build named by `wynntils_ver
 The dev client uses an offline account, so it cannot join Wynncraft. It is only good for checking
 that the mod loads alongside Wynntils. In `run/logs/latest.log` look for:
 
-- `Hooked into the Wynntils overlay system`: the mixin applied and fired. It shows up as soon as
-  the title screen is drawn.
+- No errors from `wynnillahelper` or about a missing Wynntils class.
 - Five files in `run/config/wynnillahelper/cache/`: the content download worked.
 
 ### In-game test
@@ -123,9 +122,6 @@ All log lines come from the `wynnillahelper` logger in the profile's `logs/lates
 - `Wynnilla Helper stopped: could not update the Wynntils info box` plus a stack trace: a Wynntils
   call failed, most likely because Wynntils changed. The helper stays off until the next launch.
   The fix goes in `wynntils/InfoBoxController.java`.
-- No `Hooked into the Wynntils overlay system` line: the mixin did not apply. The mixin is
-  optional, so the helper still works, but it then only notices size changes through its own
-  per-tick check of window size and GUI scale.
 - Toast "Could not download the Wynnilla info box": the download failed and there is no cached
   copy. Check `contentBaseUrl` and the network.
 
@@ -135,12 +131,13 @@ All log lines come from the `wynnillahelper` logger in the profile's `logs/lates
 | --- | --- | --- |
 | `layout`, `content`, `HelperConfig` | nothing | Placement maths, content download and cache, settings |
 | `wynntils` | Wynntils API | The only place that calls Wynntils |
-| `mixin` | Wynntils internals | One optional hook into `OverlayManager.calculateSections` |
 | `platform` | Minecraft | The only place that calls Minecraft (window size, toast, packs) |
 
 `WynnillaHelperClient` wires these together at startup and calls `HelperController.tick()` at the
 end of every client tick. `HelperController` decides when the box needs reapplying: first join,
-class change, new content, or a change in window size or GUI scale.
+class change, new content, or a change in the scaled window size (which covers both window
+resizes and GUI scale changes). There are no mixins: Wynntils recalculates its screen sections at
+the end of Minecraft's own resize, so they are always up to date by the next tick.
 
 ### How placement works
 
@@ -171,7 +168,7 @@ Minecraft 26.1+ is unobfuscated and needs Java 25. The update is:
    `wynntils/InfoBoxController.java` (Wynntils). The helper does no rendering, so the
    `GuiGraphics` changes in 26.x do not affect it.
 
-`fabric.mod.json` and the mixin config take their versions from `gradle.properties`.
+`fabric.mod.json` takes its versions from `gradle.properties`.
 
 ## Licence
 

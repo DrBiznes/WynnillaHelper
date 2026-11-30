@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.2 - 2026-11-30
+
+### Changed
+
+- The default position is half a GUI pixel lower (`offsetFromBottomY` is now `-113`), and the
+  position is always rounded to a whole GUI pixel. This replaces the `snapToPixelGrid` setting and
+  the GUI scale maths behind it. Existing config files with `-113.5` end up in the same place.
+
+### Removed
+
+- The optional mixin into Wynntils' `OverlayManager.calculateSections`. The per-tick check of the
+  scaled window size already catches every resize and GUI scale change.
+
 ## 0.1.1 - 2026-11-30
 
 ### Fixed
