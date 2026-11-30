@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 - 2026-11-30
+
+### Changed
+
+- The Wynntils config is only written to disk when the info box actually changed, and only once it
+  has stayed unchanged for a second. Before, it was rewritten on every update, which was up to 20
+  times a second while the window was being resized.
+
 ## 0.1.2 - 2026-11-30
 
 ### Changed
