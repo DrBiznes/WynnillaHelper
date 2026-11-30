@@ -16,6 +16,17 @@ public final class McBridge {
         return mc.player != null && mc.level != null;
     }
 
+    /**
+     * True when the player is not looking through their own eyes in normal play: either put in
+     * spectator mode or with the camera attached to another entity. Older Wynncraft cutscenes
+     * work this way and are not picked up by Wynntils' own cutscene detection.
+     */
+    public static boolean cameraDetached() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return false;
+        return mc.player.isSpectator() || mc.getCameraEntity() != mc.player;
+    }
+
     public static int scaledWidth() {
         return Minecraft.getInstance().getWindow().getGuiScaledWidth();
     }

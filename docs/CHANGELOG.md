@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 - 2026-11-30
+
+### Fixed
+
+- The box no longer stays on screen during older cutscenes. Wynntils only detects the newer ones,
+  so the box is now also hidden while the player is in spectator mode or the camera is attached to
+  another entity.
+
 ## 0.1.0 - 2026-11-30
 
 First version. For Minecraft 1.21.11 on Fabric, with Wynntils 4.2.x.

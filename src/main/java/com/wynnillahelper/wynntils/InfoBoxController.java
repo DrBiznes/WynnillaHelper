@@ -28,6 +28,9 @@ public final class InfoBoxController {
     /** Custom name that marks the info box this mod owns. */
     public static final String MANAGED_NAME = "Wynnilla (Helper)";
 
+    /** Stand-in class name used in the enabled template while the box must stay hidden. */
+    private static final String HIDDEN_CLASS = "Hidden";
+
     private static final float EPSILON = 0.001f;
 
     private InfoBoxController() {}
@@ -52,6 +55,7 @@ public final class InfoBoxController {
             String className,
             String content,
             HelperConfig config,
+            boolean hidden,
             int scaledWidth,
             int scaledHeight,
             double guiScale) {
@@ -72,7 +76,9 @@ public final class InfoBoxController {
         }
 
         set(box, "content", content);
-        set(box, "enabledTemplate", "and(eq_str(class(false;false);\"" + className + "\"); not(has_no_gui))");
+        // While hidden, compare against a class name that never matches so the template is false
+        String shownFor = hidden ? HIDDEN_CLASS : className;
+        set(box, "enabledTemplate", "and(eq_str(class(false;false);\"" + shownFor + "\"); not(has_no_gui))");
         set(box, "textShadow", TextShadow.NONE);
 
         if (Math.abs(box.getWidth() - config.boxWidth) > EPSILON

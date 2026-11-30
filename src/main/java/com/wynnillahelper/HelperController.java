@@ -75,12 +75,16 @@ public final class HelperController {
         int height = McBridge.scaledHeight();
         double scale = McBridge.guiScale();
 
-        String key = className + "|" + text.hashCode() + "|" + width + "x" + height + "@" + scale;
+        // Wynntils hides the box itself in newer cutscenes (has_no_gui). Older ones only move the
+        // camera or put the player in spectator mode, so those are handled here.
+        boolean hidden = McBridge.cameraDetached();
+
+        String key = className + "|" + text.hashCode() + "|" + width + "x" + height + "@" + scale + "|" + hidden;
         if (!relayoutRequested && key.equals(appliedKey)) return;
 
         boolean firstSetup = !config.setupDone;
         InfoBoxController.Result result =
-                InfoBoxController.apply(className, text, config, width, height, scale);
+                InfoBoxController.apply(className, text, config, hidden, width, height, scale);
         if (result == null) return; // Wynntils not ready yet, try again next tick
 
         appliedKey = key;
