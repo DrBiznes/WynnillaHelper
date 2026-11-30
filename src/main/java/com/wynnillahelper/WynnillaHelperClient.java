@@ -24,6 +24,11 @@ public final class WynnillaHelperClient implements ClientModInitializer {
 
         HelperController helper = new HelperController(config, content);
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> helper.tick());
+        ThemeSync themeSync = new ThemeSync(config);
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            helper.tick();
+            themeSync.tick();
+        });
     }
 }

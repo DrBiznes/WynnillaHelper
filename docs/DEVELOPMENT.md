@@ -12,7 +12,23 @@ The first time you join a Wynncraft world with a character selected, the helper:
    whenever the window size or GUI scale changes.
 5. Shows a toast once to say it worked.
 
-If the Wynnilla resource pack is not enabled, it does nothing and shows a toast telling you so.
+If the Wynnilla resource pack is not enabled, it hides its info box (so no missing glyphs are drawn)
+and shows a toast telling you so. The box comes back as soon as the pack is enabled again. The
+pack is recognised by its `wynnilla` namespace, so any version of it works.
+
+### Dark theme with WynnEdits
+
+If [Respackopts](https://modrinth.com/mod/respackopts) is installed, the helper keeps Wynnilla's
+Respackopts `theme` option in step with the WynnEdits Dark Theme resource pack:
+
+- WynnEdits Dark Theme turned on: `theme` is set to `dark` and resources are reloaded, with a
+  toast.
+- WynnEdits Dark Theme turned off: `theme` goes back to its default, but only if the helper was the
+  one that set it to `dark`.
+
+Any version of WynnEdits Dark Theme is recognised: the pack's file name, title or description must
+mention both "WynnEdits" and "Dark". The helper only acts when that pack is turned on or off (the
+last seen state is stored in the config), so a theme you pick by hand afterwards is left alone.
 
 Info boxes you already set up by hand are left alone. Disable or delete them yourself in
 Wynntils' overlay settings, otherwise Wynnilla is drawn twice.
@@ -31,6 +47,8 @@ you played if the helper is removed.
 | `boxWidth` / `boxHeight` | `12` / `15` | Info box size |
 | `contentBaseUrl` | Wynnilla site | Where the `.infobox` files are downloaded from |
 | `setupDone` | `false` | Set after the first setup; set back to `false` to see the toast again |
+| `matchWynnEditsTheme` | `true` | Switch Wynnilla's theme to dark while WynnEdits Dark Theme is enabled (needs Respackopts) |
+| `wynnEditsDarkSeen`, `themeSetByHelper` | `false` | Internal state for the theme switch; leave as is |
 
 The default offsets are based on a hand-placed setup at 2560x1440, GUI scale 2, moved half a GUI
 pixel left and down. The position is always rounded to a whole GUI pixel, so the box lands on
@@ -99,12 +117,16 @@ What to check:
 
 | Check | Expected |
 | --- | --- |
-| First join | Toast "Set up the Wynnilla info box for \<Class\>." and a new `Wynnilla (Helper)` info box in Wynntils' overlay settings |
+| First join | Toast "Info box set up: \<Class\>" and a new `Wynnilla (Helper)` info box in Wynntils' overlay settings |
 | Position | Wynnilla's HUD lines up with the vanilla hotbar area |
 | Resize the window, change GUI scale, toggle fullscreen | The HUD stays lined up |
 | Switch to a character of another class | The same box changes content; no second box is added |
 | Rejoin | No toast, no new box |
-| Disable the Wynnilla resource pack and rejoin | Toast asking you to enable it; the box is not touched |
+| Disable the Wynnilla resource pack while in game | Toast "Pack off. Info box hidden."; the box disappears |
+| Enable it again | The box comes back without rejoining |
+| With Respackopts, Wynnilla theme on default, enable WynnEdits Dark Theme | Resources reload, toast "Theme: dark", the `.rpo` next to the Wynnilla zip says `theme: "dark"` |
+| Disable WynnEdits Dark Theme again | Theme goes back to default |
+| Set the theme by hand afterwards, restart | Your choice is kept |
 
 ### Starting over
 
@@ -122,7 +144,7 @@ All log lines come from the `wynnillahelper` logger in the profile's `logs/lates
 - `Wynnilla Helper stopped: could not update the Wynntils info box` plus a stack trace: a Wynntils
   call failed, most likely because Wynntils changed. The helper stays off until the next launch.
   The fix goes in `wynntils/InfoBoxController.java`.
-- Toast "Could not download the Wynnilla info box": the download failed and there is no cached
+- Toast "Download failed: \<Class\>": the download failed and there is no cached
   copy. Check `contentBaseUrl` and the network.
 
 ## Code layout
@@ -132,6 +154,7 @@ All log lines come from the `wynnillahelper` logger in the profile's `logs/lates
 | `layout`, `content`, `HelperConfig` | nothing | Placement maths, content download and cache, settings |
 | `wynntils` | Wynntils API | The only place that calls Wynntils |
 | `platform` | Minecraft | The only place that calls Minecraft (window size, toast, packs) |
+| `respackopts` | Respackopts (reflection) | The only place that touches Respackopts; optional, failures just turn the theme sync off |
 
 `WynnillaHelperClient` wires these together at startup and calls `HelperController.tick()` at the
 end of every client tick. `HelperController` decides when the box needs reapplying: first join,

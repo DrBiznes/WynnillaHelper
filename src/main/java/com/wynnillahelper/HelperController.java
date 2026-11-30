@@ -12,6 +12,8 @@ import com.wynnillahelper.wynntils.InfoBoxController;
 public final class HelperController {
     private static final String PACK_NAMESPACE = "wynnilla";
     private static final String TOAST_TITLE = "Wynnilla Helper";
+    /** {@link #appliedKey} while the box is hidden because the resource pack is off. */
+    private static final String NO_PACK_KEY = "no-pack";
 
     private final HelperConfig config;
     private final ContentStore content;
@@ -52,27 +54,26 @@ public final class HelperController {
             // Stop for this session instead of spamming or breaking the game.
             failed = true;
             WynnillaHelperClient.LOGGER.error("Wynnilla Helper stopped: could not update the Wynntils info box", t);
-            McBridge.toast(TOAST_TITLE, "Could not set up the info box. See the log.");
+            McBridge.toast(TOAST_TITLE, "Setup failed. See log.");
         }
     }
 
     private void update() {
-        String className = InfoBoxController.currentClassName();
-        if (className == null) return;
-
+        // Checked by namespace, not by file name, so any version of the pack counts
         if (!McBridge.hasResourceNamespace(PACK_NAMESPACE)) {
-            if (!warnedPack) {
-                warnedPack = true;
-                McBridge.toast(TOAST_TITLE, "Enable the Wynnilla UI resource pack, then rejoin.");
-            }
+            hideWithoutPack();
             return;
         }
+        warnedPack = false;
+
+        String className = InfoBoxController.currentClassName();
+        if (className == null) return;
 
         String text = content.get(className);
         if (text == null) {
             if (content.isRefreshFinished() && !warnedContent) {
                 warnedContent = true;
-                McBridge.toast(TOAST_TITLE, "Could not download the Wynnilla info box for " + className + ".");
+                McBridge.toast(TOAST_TITLE, "Download failed: " + className);
             }
             return;
         }
@@ -102,9 +103,32 @@ public final class HelperController {
             config.setupDone = true;
             config.save();
 
-            String message = "Set up the Wynnilla info box for " + className + ".";
-            McBridge.toast(TOAST_TITLE, message);
-            WynnillaHelperClient.LOGGER.info(message);
+            McBridge.toast(TOAST_TITLE, "Info box set up: " + className);
+            WynnillaHelperClient.LOGGER.info("Set up the Wynnilla info box for {}", className);
+        }
+    }
+
+    /**
+     * The resource pack is off: hide the managed box so it does not draw missing glyphs. It is
+     * shown again by the normal update as soon as the pack is back.
+     */
+    private void hideWithoutPack() {
+        if (!appliedKey.equals(NO_PACK_KEY)) {
+            InfoBoxController.Result result = InfoBoxController.hide();
+            if (result == InfoBoxController.Result.NOT_READY) return;
+
+            appliedKey = NO_PACK_KEY;
+            if (result == InfoBoxController.Result.NEEDS_SAVE) {
+                saveCountdown = SAVE_DELAY_TICKS;
+                warnedPack = true;
+                McBridge.toast(TOAST_TITLE, "Pack off. Info box hidden.");
+                WynnillaHelperClient.LOGGER.info("Wynnilla resource pack not enabled, hid the info box");
+            }
+        }
+
+        if (!warnedPack && InfoBoxController.currentClassName() != null) {
+            warnedPack = true;
+            McBridge.toast(TOAST_TITLE, "Enable the Wynnilla UI pack.");
         }
     }
 }

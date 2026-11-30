@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.4 - 2026-11-30
+
+### Added
+
+- The `Wynnilla (Helper)` info box is hidden while the Wynnilla UI resource pack is off, so it no
+  longer draws missing glyphs. It comes back as soon as the pack is enabled again, without
+  rejoining. The pack is recognised by its `wynnilla` namespace, so any version of it works.
+- With [Respackopts](https://modrinth.com/mod/respackopts) installed, Wynnilla's `theme` option is
+  switched to `dark` when the WynnEdits Dark Theme resource pack is enabled, and back to the
+  default when it is disabled (only if the helper switched it). Any version of WynnEdits Dark Theme
+  counts: the pack name or description just needs to mention "WynnEdits" and "Dark". It only acts
+  when WynnEdits is turned on or off, so a theme picked by hand is kept. Turn it off with
+  `matchWynnEditsTheme` in the config.
+- Mod icon, shown in Mod Menu and launchers.
+
+### Changed
+
+- Shorter toasts, e.g. "Info box set up: Warrior", "Pack off. Info box hidden.", "Theme: dark".
+  The log keeps the full messages.
+
 ## 0.1.3 - 2026-11-30
 
 ### Changed

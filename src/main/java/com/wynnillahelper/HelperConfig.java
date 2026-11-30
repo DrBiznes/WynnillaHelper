@@ -26,8 +26,20 @@ public final class HelperConfig {
     public float boxWidth = 12f;
     public float boxHeight = 15f;
 
+    /**
+     * With Respackopts installed: switch Wynnilla to its dark theme while WynnEdits Dark Theme is
+     * enabled, and back when it is disabled.
+     */
+    public boolean matchWynnEditsTheme = true;
+
     /** Set once the first automatic setup has succeeded. */
     public boolean setupDone = false;
+
+    /** Whether WynnEdits Dark Theme was enabled at the last check, so only changes are acted on. */
+    public boolean wynnEditsDarkSeen = false;
+
+    /** Whether the current dark theme was set by the helper rather than by hand. */
+    public boolean themeSetByHelper = false;
 
     private transient Path file;
 

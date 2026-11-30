@@ -86,9 +86,7 @@ public final class InfoBoxController {
 
         changed |= set(box, "content", content);
         // While hidden, compare against a class name that never matches so the template is false
-        String shownFor = hidden ? HIDDEN_CLASS : className;
-        changed |= set(
-                box, "enabledTemplate", "and(eq_str(class(false;false);\"" + shownFor + "\"); not(has_no_gui))");
+        changed |= set(box, "enabledTemplate", enabledTemplate(hidden ? HIDDEN_CLASS : className));
         changed |= set(box, "textShadow", TextShadow.NONE);
 
         if (Math.abs(box.getWidth() - config.boxWidth) > EPSILON
@@ -111,6 +109,31 @@ public final class InfoBoxController {
         }
 
         return changed ? Result.NEEDS_SAVE : Result.UP_TO_DATE;
+    }
+
+    /**
+     * Hides the managed info box, if there is one, without creating it or touching its content. Used
+     * while the Wynnilla resource pack is off: without it the box would draw missing glyphs. The next
+     * {@link #apply} shows it again.
+     */
+    public static Result hide() {
+        InfoBoxFeature feature = Managers.Feature.getFeatureInstance(InfoBoxFeature.class);
+        if (feature == null) return Result.NOT_READY;
+
+        OverlayGroupHolder group = Managers.Overlay.getFeatureOverlayGroups(feature).stream()
+                .filter(holder -> holder.getOverlayClass() == InfoBoxOverlay.class)
+                .findFirst()
+                .orElse(null);
+        if (group == null) return Result.NOT_READY;
+
+        InfoBoxOverlay box = findManaged(group);
+        if (box == null) return Result.UP_TO_DATE;
+
+        return set(box, "enabledTemplate", enabledTemplate(HIDDEN_CLASS)) ? Result.NEEDS_SAVE : Result.UP_TO_DATE;
+    }
+
+    private static String enabledTemplate(String shownFor) {
+        return "and(eq_str(class(false;false);\"" + shownFor + "\"); not(has_no_gui))";
     }
 
     private static InfoBoxOverlay findManaged(OverlayGroupHolder group) {
