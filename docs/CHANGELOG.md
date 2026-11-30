@@ -1,0 +1,31 @@
+# Changelog
+
+## 0.1.0 - 2026-11-30
+
+First version. For Minecraft 1.21.11 on Fabric, with Wynntils 4.2.x.
+
+### Added
+
+- Automatic Wynnilla setup on first join: adds one Wynntils info box named `Wynnilla (Helper)`,
+  with no prompt, and shows a toast once to say it worked.
+- One box for all five classes. The content and enabled template follow the class of the current
+  character.
+- Text shadow set to none and the box moved to the Action Bar render group, as the Wynnilla setup
+  guide asks.
+- Alignment correction: the box is kept at a fixed distance from the centre and bottom of the
+  screen, and its Wynntils offsets are recalculated when the window size or GUI scale changes.
+- Optional mixin into Wynntils' `OverlayManager.calculateSections` so the recalculation happens as
+  soon as Wynntils updates its screen sections.
+- Info box content downloaded from the Wynnilla site at launch and cached in
+  `config/wynnillahelper/cache/`. Nothing of Wynnilla's is bundled.
+- Toast when the Wynnilla UI resource pack is not enabled, or when the content cannot be
+  downloaded.
+- Settings file `config/wynnillahelper/config.json` for the offsets, box size, pixel snapping and
+  content URL.
+- Unit tests for the placement maths.
+
+### Notes
+
+- Info boxes set up by hand are not touched. Disable or delete them yourself.
+- The default placement comes from a hand-placed setup at 2560x1440, GUI scale 2, moved half a GUI
+  pixel left.

@@ -4,9 +4,11 @@
 	"version": "${version}",
 	"name": "Wynnilla Helper",
 	"description": "Companion mod for the Wynnilla UI pack: sets up and positions the Wynnilla info boxes in Wynntils for you.",
-	"authors": [],
+	"authors": [
+		"DrBiznes"
+	],
 	"contact": {},
-	"license": "All-Rights-Reserved",
+	"license": "MIT",
 	"environment": "client",
 	"entrypoints": {
 		"client": [

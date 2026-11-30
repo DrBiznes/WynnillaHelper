@@ -1,0 +1,98 @@
+package com.wynnillahelper;
+
+import com.wynnillahelper.content.ContentStore;
+import com.wynnillahelper.platform.McBridge;
+import com.wynnillahelper.wynntils.InfoBoxController;
+
+/**
+ * Decides when the managed info box needs (re)applying: on first join, when the class changes,
+ * when new content has been downloaded, and when the window size or GUI scale changes.
+ */
+public final class HelperController {
+    private static final String PACK_NAMESPACE = "wynnilla";
+    private static final String TOAST_TITLE = "Wynnilla Helper";
+
+    private final HelperConfig config;
+    private final ContentStore content;
+
+    private String appliedKey = "";
+    private boolean relayoutRequested = false;
+    private boolean warnedPack = false;
+    private boolean warnedContent = false;
+    private boolean failed = false;
+    private boolean hookSeen = false;
+
+    public HelperController(HelperConfig config, ContentStore content) {
+        this.config = config;
+        this.content = content;
+    }
+
+    /** Called by the mixin when Wynntils has recalculated its screen sections. */
+    public void requestRelayout() {
+        if (!hookSeen) {
+            hookSeen = true;
+            WynnillaHelperClient.LOGGER.info("Hooked into the Wynntils overlay system");
+        }
+        relayoutRequested = true;
+    }
+
+    public void tick() {
+        if (failed || !McBridge.inGame()) return;
+
+        try {
+            update();
+        } catch (Throwable t) {
+            // Most likely a Wynntils update changed something this mod relies on.
+            // Stop for this session instead of spamming or breaking the game.
+            failed = true;
+            WynnillaHelperClient.LOGGER.error("Wynnilla Helper stopped: could not update the Wynntils info box", t);
+            McBridge.toast(TOAST_TITLE, "Could not set up the info box. See the log.");
+        }
+    }
+
+    private void update() {
+        String className = InfoBoxController.currentClassName();
+        if (className == null) return;
+
+        if (!McBridge.hasResourceNamespace(PACK_NAMESPACE)) {
+            if (!warnedPack) {
+                warnedPack = true;
+                McBridge.toast(TOAST_TITLE, "Enable the Wynnilla UI resource pack, then rejoin.");
+            }
+            return;
+        }
+
+        String text = content.get(className);
+        if (text == null) {
+            if (content.isRefreshFinished() && !warnedContent) {
+                warnedContent = true;
+                McBridge.toast(TOAST_TITLE, "Could not download the Wynnilla info box for " + className + ".");
+            }
+            return;
+        }
+
+        int width = McBridge.scaledWidth();
+        int height = McBridge.scaledHeight();
+        double scale = McBridge.guiScale();
+
+        String key = className + "|" + text.hashCode() + "|" + width + "x" + height + "@" + scale;
+        if (!relayoutRequested && key.equals(appliedKey)) return;
+
+        boolean firstSetup = !config.setupDone;
+        InfoBoxController.Result result =
+                InfoBoxController.apply(className, text, config, width, height, scale);
+        if (result == null) return; // Wynntils not ready yet, try again next tick
+
+        appliedKey = key;
+        relayoutRequested = false;
+
+        if (firstSetup) {
+            config.setupDone = true;
+            config.save();
+
+            String message = "Set up the Wynnilla info box for " + className + ".";
+            McBridge.toast(TOAST_TITLE, message);
+            WynnillaHelperClient.LOGGER.info(message);
+        }
+    }
+}

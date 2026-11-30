@@ -44,6 +44,13 @@ dependencies {
 	// Wynntils: compiled against, never bundled. Present at runtime in the dev client.
 	modCompileOnly "maven.modrinth:wynntils:${project.wynntils_version}"
 	modLocalRuntime "maven.modrinth:wynntils:${project.wynntils_version}"
+
+	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
 }
 
 processResources {
