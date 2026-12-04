@@ -108,7 +108,7 @@ Everything past loading needs a real launcher profile and a Wynncraft character.
 
 1. Use a 1.21.11 Fabric profile with Fabric API, Wynntils and the Wynnilla UI resource pack
    enabled.
-2. Copy `build/libs/wynnillahelper-<version>+mc1.21.11.jar` into the profile's `mods` folder.
+2. Copy `build/libs/WynnillaHelper-<version>.jar` into the profile's `mods` folder.
 3. If the profile already has hand-made Wynnilla info boxes, disable them in Wynntils' overlay
    settings.
 4. Join Wynncraft and pick a character.
